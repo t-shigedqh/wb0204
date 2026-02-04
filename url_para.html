@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>URLパラメータ取得</title>
+</head>
+<body>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    console.log("クエリパラメータ:", params.toString());
+  </script>
+</body>
+</html>

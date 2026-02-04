@@ -1,0 +1,85 @@
+
+:root {
+  --card-bg: rgba(255, 255, 255, 0.92);
+  --text: #111827;
+  --link: #1f2937;
+  --link-hover: #111827;
+  --focus: #2563eb;
+}
+
+html, body {
+  height: 100%; margin: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans JP', sans-serif;
+  color: var(--text);
+  background: linear-gradient(120deg,
+    #ff4d4d 0%, #ff7a4d 16.6%, #ffd24d 33.3%,
+    #66d966 50%, #4db8ff 66.6%, #7f66ff 83.3%, #ff66cc 100%
+  );
+  background-attachment: fixed;
+  background-size: 200% 200%;
+  animation: float 18s ease-in-out infinite alternate;
+  display: grid; place-items: center; padding: 24px;
+}
+
+@keyframes float {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
+}
+
+.wrap { width: min(900px, 92vw); }
+.card {
+  background: var(--card-bg);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  padding: 28px;
+  backdrop-filter: blur(4px);
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: 32px;
+}
+
+.lead { font-size: 18px; margin-bottom: 20px; }
+
+.links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.link-btn {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 18px;
+  background: white;
+  color: var(--link);
+  text-decoration: none;
+  border-radius: 14px;
+  border: 2px solid rgba(0,0,0,0.06);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  font-weight: 600;
+}
+
+.link-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+}
+
+.badge {
+  display: grid; place-items: center;
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  color: white; font-weight: 700;
+}
+
+.b1 { background: linear-gradient(135deg, #ff5858, #ff9966); }
+.b2 { background: linear-gradient(135deg, #f7b733, #fc4a1a); }
+.b3 { background: linear-gradient(135deg, #56ab2f, #a8e063); }
+.b4 { background: linear-gradient(135deg, #36d1dc, #5b86e5); }
+.b5 { background: linear-gradient(135deg, #7f53ac, #647dee); }
+
+.label { font-size: 18px; }
+footer { margin-top: 18px; font-size: 12px; }

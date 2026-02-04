@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>マウス追従</title>
+  <style>
+    #follow {
+      position: absolute;
+      padding: 10px;
+      background: lightcoral;
+    }
+  </style>
+</head>
+<body>
+  <div id="follow">追従する要素</div>
+  <script>
+    document.addEventListener("mousemove", function(e) {
+      const follow = document.getElementById("follow");
+      follow.style.left = e.pageX + "px";
+      follow.style.top = e.pageY + "px";
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>背景色変更</title>
+</head>
+<body>
+  <button id="colorChange">背景色変更</button>
+  <script>
+    document.getElementById("colorChange").addEventListener("click", function() {
+      const randomColor = '#' + Math.floor(Math.random()*16777215).toString(16);
+      document.body.style.backgroundColor = randomColor;
+    });
+  </script>
+</body>
+</html>

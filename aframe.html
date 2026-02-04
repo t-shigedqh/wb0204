@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>A-Frame 1.4.0｜夕焼け・芝生・街＋神社・参道・灯籠20・動物（犬2/猫3/馬1）</title>
+  <!-- A-Frame 1.4.0 -->
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; }
+  </style>
+</head>
+<body>
+  <a-scene
+    renderer="antialias: true; colorManagement: true; physicallyCorrectLights: true; sortObjects: true; precision: high"
+    fog="type: linear; color: #F9A26C; near: 50; far: 450"
+    background="color: #FF7E5F"
+  >
+    <!-- 夕焼け空 -->
+    <a-sky color="#FF7E5F"></a-sky>
+
+    <!-- ライティング -->
+    <a-entity light="type: ambient; color: #FFEADB; intensity: 0.55"></a-entity>
+    <a-entity id="sunLight"
+              light="type: directional; color: #FFD2A1; intensity: 1.0; castShadow: true;
+                     shadowMapWidth: 2048; shadowMapHeight: 2048; shadowBias: -0.0004"
+              position="-2 6 3"></a-entity>
+
+    <!-- カメラ -->
+    <a-entity position="0 4 10" rotation="0 0 0">
+      <a-camera wasd-controls="acceleration: 40" look-controls></a-camera>
+    </a-entity>
+
+    <!-- アセット（芝生・石畳テクスチャをスクリプトで生成） -->
+    <a-assets>
+      <img id="grassTex" crossorigin="anonymous" />
+      <img id="stoneTex" crossorigin="anonymous" />
+    </a-assets>
+
+    <!-- 芝生の大地 -->
+    <a-plane id="ground"
+             rotation="-90 0 0"
+             width="2000" height="2000"
+             material="src: #grassTex; repeat: 800 800; roughness: 1; metalness: 0"
+             shadow="receive: true"></a-plane>
+
+    <!-- ====== スクリプト ====== -->
+    <script>
+      // -------------------------------------------------
+      // 位置の基準（正面：-Z）
+      // -------------------------------------------------
+      const POS = {
+        shrineZ: -30,   // 社殿
+        toriiZ : -9     // 鳥居（社殿より手前 = カメラ側）
+      };
+
+      // -------------------------------------------------
+      // 便利関数
+      // -------------------------------------------------
+      function el(tag, attrs = {}, children = []) {
+        const e = document.createElement(tag);
+        Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+        (Array.isArray(children) ? children : [children]).forEach(c => c && e.appendChild(c));
+        return e;
+      }
+      const scene = document.querySelector('a-scene');
+
+      // -------------------------------------------------
+      // テクスチャ生成（芝・石畳）
+      // -------------------------------------------------
+      (function makeTextures() {
+        // 芝
+        const imgGrass = document.getElementById('grassTex');
+        {
+          const size = 64;
+          const c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          const g = c.getContext('2d');
+          g.fillStyle = '#3EA84C';
+          g.fillRect(0,0,size,size);
+          for (let i=0;i<1200;i++){
+            const x=Math.random()*size, y=Math.random()*size;
+            const w=1+Math.random()*2, h=1+Math.random()*2;
+            const v = 40 + Math.floor(Math.random()*30);
+            g.fillStyle = `hsl(120 45% ${v}%)`;
+            g.fillRect(x,y,w,h);
+          }
+          imgGrass.src = c.toDataURL('image/png');
+        }
+
+        // 石畳（薄い目地入りの四角をタイル）
+        const imgStone = document.getElementById('stoneTex');
+        {
+          const size = 64;
+          const c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          const g = c.getContext('2d');
+          g.fillStyle = '#BDBDBD'; g.fillRect(0,0,size,size);
+          // 目地
+          g.fillStyle = '#A0A0A0';
+          for (let y=0; y<size; y+=16) {
+            g.fillRect(0, y, size, 2);
+          }
+          for (let x=0; x<size; x+=16) {
+            g.fillRect(x, 0, 2, size);
+          }
+          // ランダムな汚れ
+          for (let i=0;i<200;i++){
+            const x=Math.random()*size, y=Math.random()*size;
+            const r=0.6+Math.random()*1.8;
+            g.fillStyle = `rgba(50,50,50,${0.06+Math.random()*0.08})`;
+            g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill();
+          }
+          imgStone.src = c.toDataURL('image/png');
+        }
+      })();
+
+      // -------------------------------------------------
+      // 都市（ビル20）※前回仕様
+      // -------------------------------------------------
+      (function createSkyscrapers() {
+        const count = 20;
+        const minRadius = 90;
+        const maxRadius = 150;
+        for (let i = 0; i < count; i++) {
+          const theta = (i / count) * Math.PI * 2 + Math.random() * 0.25;
+          const r = minRadius + Math.random() * (maxRadius - minRadius);
+          const x = Math.cos(theta) * r;
+          const z = Math.sin(theta) * r;
+
+          const width  = 6 + Math.random() * 6;
+          const depth  = 6 + Math.random() * 6;
+          const height = 35 + Math.random() * 60;
+
+          const g = Math.floor(120 + Math.random() * 90);
+          const color = `rgb(${g},${g},${g})`;
+
+          scene.appendChild(el('a-box', {
+            position: `${x} ${height/2} ${z}`,
+            width: width.toFixed(2),
+            depth: depth.toFixed(2),
+            height: height.toFixed(2),
+            color,
+            material: 'metalness: 0.2; roughness: 0.8',
+            shadow: 'cast: true; receive: true'
+          }));
+        }
+      })();
+
+      // -------------------------------------------------
+      // 家20（壁色バラバラ／窓2／屋根色すべて違う）
+      // -------------------------------------------------
+      (function createHouses() {
+        const count = 20;
+        const radius = 55;
+        const windowColor = '#ADD8E6';
+        const wallW = 4.5, wallD = 3.8, wallH = 3.0;
+
+        const roofColors = Array.from({length: count}, (_, i) => {
+          const h = Math.round((360 * i) / count);
+          return `hsl(${h} 70% 55%)`;
+        });
+
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2;
+          const x = Math.cos(angle) * radius;
+          const z = Math.sin(angle) * radius;
+          const yaw = (-angle * 180 / Math.PI) + 90;
+
+          // 壁色ランダム（明め）
+          const h = Math.floor(Math.random() * 360);
+          const s = 50 + Math.floor(Math.random() * 40);
+          const l = 65 + Math.floor(Math.random() * 15);
+          const wallColor = `hsl(${h} ${s}% ${l}%)`;
+
+          const house = el('a-entity', { position: `${x} 0 ${z}`, rotation: `0 ${yaw} 0` });
+
+          const wall = el('a-box', {
+            position: `0 ${wallH/2} 0`,
+            width: wallW, height: wallH, depth: wallD,
+            color: wallColor,
+            material: 'metalness: 0.05; roughness: 0.75',
+            shadow: 'cast: true; receive: true'
+          });
+
+          const roofH = 1.2;
+          const roof = el('a-cone', {
+            position: `0 ${wallH + roofH/2} 0`,
+            radiusBottom: Math.max(wallW, wallD) * 0.65,
+            radiusTop: 0.01,
+            height: roofH,
+            color: roofColors[i],
+            openEnded: 'false',
+            material: 'metalness: 0; roughness: 0.8',
+            shadow: 'cast: true'
+          });
+
+          const winW = 0.9, winH = 1.0;
+          const winZ = (wallD / 2) + 0.001;
+          const winY = wallH * 0.55;
+
+          const windowLeft = el('a-plane', {
+            position: `-1.1 ${winY} ${winZ}`,
+            width: winW, height: winH,
+            color: '#ADD8E6',
+            material: 'opacity: 0.95; metalness: 0.05; roughness: 0.2'
+          });
+
+          const windowRight = el('a-plane', {
+            position: `1.1 ${winY} ${winZ}`,
+            width: winW, height: winH,
+            color: '#ADD8E6',
+            material: 'opacity: 0.95; metalness: 0.05; roughness: 0.2'
+          });
+
+          house.appendChild(wall);
+          house.appendChild(roof);
+          house.appendChild(windowLeft);
+          house.appendChild(windowRight);
+          scene.appendChild(house);
+        }
+
+        window.__houseSpec = { wallW, wallD, wallH };
+      })();
+
+      // -------------------------------------------------
+      // 神社＋鳥居（前回仕様）
+      // -------------------------------------------------
+      (function createShrineAndTorii() {
+        const { wallW, wallD, wallH } = window.__houseSpec || { wallW: 4.5, wallD: 3.8, wallH: 3.0 };
+        const scale = 4;
+        const shrineZ = POS.shrineZ;
+
+        const shrine = el('a-entity', { position: `0 0 ${shrineZ}` });
+
+        const hallW = wallW * scale;
+        const hallD = wallD * scale;
+        const hallH = wallH * scale * 0.9;
+        const wood = '#8B5A2B';
+        const wood2 = '#A06B38';
+
+        const baseH = 0.6;
+        const base = el('a-box', {
+          position: `0 ${baseH/2} 0`,
+          width: hallW * 1.05, height: baseH, depth: hallD * 1.05,
+          color: '#B89B73', material: 'roughness: 0.8; metalness: 0',
+          shadow: 'cast: true; receive: true'
+        });
+
+        const stepH = 0.2, stepD = 0.6;
+        const steps = el('a-entity', {});
+        for (let i=0;i<3;i++){
+          steps.appendChild(el('a-box', {
+            position: `0 ${(stepH/2)+i*stepH} ${-(hallD*0.55)-(i*stepD)}`,
+            width: hallW*(1-i*0.05), height: stepH, depth: stepD,
+            color: '#C9B28F', material: 'roughness: 0.8; metalness: 0',
+            shadow: 'cast: true; receive: true'
+          }));
+        }
+
+        const body = el('a-box', {
+          position: `0 ${baseH + hallH/2} 0`,
+          width: hallW, height: hallH, depth: hallD,
+          color: wood, material: 'roughness: 0.6; metalness: 0.05',
+          shadow: 'cast: true; receive: true'
+        });
+
+        const pillarR = 0.18 * scale;
+        const pillarH = hallH + 0.4;
+        const px = hallW/2 - 0.3*scale;
+        const pz = hallD/2 - 0.3*scale;
+        const pillars = el('a-entity', {});
+        [[-px,-pz],[px,-pz],[-px,pz],[px,pz]].forEach(([x,z]) => {
+          pillars.appendChild(el('a-cylinder', {
+            position: `${x} ${baseH + pillarH/2} ${z}`,
+            radius: pillarR, height: pillarH,
+            color: wood2, material: 'roughness: 0.6; metalness: 0.05',
+            shadow: 'cast: true; receive: true'
+          }));
+        });
+
+        const roofY = baseH + hallH + 0.6;
+        const roofLen = hallD * 1.15;
+        const roofOver = 0.6 * scale;
+        const roofThick = 0.15 * scale;
+        const roofColor = '#5B3A1E';
+
+        const roofLeft = el('a-box', {
+          position: `${-0.1*scale} ${roofY} 0`,
+          width: hallW + roofOver, height: roofThick, depth: roofLen,
+          rotation: `0 0 18`,
+          color: roofColor, material: 'roughness: 0.7; metalness: 0.05',
+          shadow: 'cast: true'
+        });
+        const roofRight = el('a-box', {
+          position: `${ 0.1*scale} ${roofY} 0`,
+          width: hallW + roofOver, height: roofThick, depth: roofLen,
+          rotation: `0 0 -18`,
+          color: roofColor, material: 'roughness: 0.7; metalness: 0.05',
+          shadow: 'cast: true'
+        });
+        const ridge = el('a-box', {
+          position: `0 ${roofY + 0.25*scale} 0`,
+          width: hallW * 0.1, height: roofThick*1.2, depth: roofLen*0.98,
+          color: '#4A2E18', material: 'roughness: 0.7; metalness: 0.05',
+          shadow: 'cast: true'
+        });
+        const shimenawa = el('a-torus', {
+          position: `0 ${baseH + hallH*0.55} ${-(hallD/2) - 0.01}`,
+          rotation: `90 0 0`,
+          radius: hallW*0.35, radiusTubular: 0.04*scale,
+          color: '#D0B16B', material: 'roughness: 0.7; metalness: 0.05',
+          shadow: 'cast: true'
+        });
+
+        shrine.appendChild(base);
+        shrine.appendChild(steps);
+        shrine.appendChild(body);
+        shrine.appendChild(pillars);
+        shrine.appendChild(roofLeft);
+        shrine.appendChild(roofRight);
+        shrine.appendChild(ridge);
+        shrine.appendChild(shimenawa);
+        scene.appendChild(shrine);
+
+        // 鳥居
+        const torii = (function(){
+          const vermilion = '#E34234', black = '#151515';
+          const t = el('a-entity', { position: `0 0 ${POS.toriiZ}` });
+
+          // 幅は社殿に対して相対
+          const span = hallW * 0.9;
+          const pillarH = 5.2;
+          const pillarR = 0.25 * 4;
+
+          const pL = el('a-cylinder', {
+            position: `${-span/2} ${pillarH/2} 0`,
+            radius: pillarR, height: pillarH,
+            color: vermilion, material: 'roughness: 0.6; metalness: 0.05',
+            shadow: 'cast: true; receive: true'
+          });
+          const pR = el('a-cylinder', {
+            position: `${ span/2} ${pillarH/2} 0`,
+            radius: pillarR, height: pillarH,
+            color: vermilion, material: 'roughness: 0.6; metalness: 0.05',
+            shadow: 'cast: true; receive: true'
+          });
+
+          const kasagi = el('a-box', {
+            position: `0 ${pillarH + 0.25} 0`,
+            width: span + 1.2*4, height: 0.18*4, depth: 0.6*4,
+            color: vermilion, material: 'roughness: 0.55; metalness: 0.07',
+            shadow: 'cast: true'
+          });
+          const kasagiCap = el('a-box', {
+            position: `0 ${pillarH + 0.34} 0`,
+            width: span + 1.25*4, height: 0.06*4, depth: 0.62*4,
+            color: black, material: 'roughness: 0.5; metalness: 0.08',
+            shadow: 'cast: true'
+          });
+          const nuki = el('a-box', {
+            position: `0 ${pillarH * 0.72} 0`,
+            width: span * 0.9, height: 0.16*4, depth: 0.5*4,
+            color: vermilion, material: 'roughness: 0.55; metalness: 0.07',
+            shadow: 'cast: true'
+          });
+
+          t.appendChild(pL); t.appendChild(pR);
+          t.appendChild(kasagi); t.appendChild(kasagiCap); t.appendChild(nuki);
+          return t;
+        })();
+        scene.appendChild(torii);
+      })();
+
+      // -------------------------------------------------
+      // 参道（石畳ストリップ）
+      // -------------------------------------------------
+      (function createSando() {
+        // 鳥居から社殿まで、さらに手前（カメラ側）へ少し延長
+        const zStart = POS.toriiZ + 10;  // 手前側（カメラ寄り）
+        const zEnd   = POS.shrineZ - 1;  // 社殿直前
+        const length = Math.abs(zEnd - zStart);
+
+        const sando = el('a-plane', {
+          rotation: '-90 0 0',
+          position: `0 0 ${(zStart + zEnd)/2}`,
+          width: 6, height: length,
+          material: 'src: #stoneTex; repeat: 1 ' + Math.ceil(length*2) + '; roughness: 0.95; metalness: 0.0',
+          shadow: 'receive: true'
+        });
+        scene.appendChild(sando);
+      })();
+
+      // -------------------------------------------------
+      // 灯籠（20基 = 左右10対）＋ あかり
+      // -------------------------------------------------
+      function createLantern(x, z) {
+        const L = el('a-entity', { position: `${x} 0 ${z}` });
+
+        // 台座
+        L.appendChild(el('a-box', {
+          position: `0 0.25 0`, width: 0.9, height: 0.5, depth: 0.9,
+          color: '#CFC9BB', material: 'roughness: 0.95; metalness: 0.0',
+          shadow: 'cast: true; receive: true'
+        }));
+        // 柱
+        L.appendChild(el('a-cylinder', {
+          position: `0 1.1 0`, radius: 0.15, height: 1.2,
+          color: '#D9D3C6', material: 'roughness: 0.95; metalness: 0.0',
+          shadow: 'cast: true; receive: true'
+        }));
+        // 火袋（光が入る部分）
+        L.appendChild(el('a-box', {
+          position: `0 1.9 0`, width: 0.7, height: 0.6, depth: 0.7,
+          color: '#F2F0EA', material: 'opacity: 0.9; roughness: 0.6; metalness: 0.0',
+          shadow: 'cast: true; receive: false'
+        }));
+        // 笠
+        L.appendChild(el('a-cone', {
+          position: `0 2.25 0`, radiusBottom: 0.95, radiusTop: 0.05, height: 0.5,
+          color: '#C8C1B3', material: 'roughness: 0.95; metalness: 0.0',
+          shadow: 'cast: true; receive: true'
+        }));
+        // 明かり（暖色のポイントライト）
+        L.appendChild(el('a-entity', {
+          light: 'type: point; color: #FFD8A6; intensity: 0.8; distance: 9',
+          position: `0 1.9 0`
+        }));
+        return L;
+      }
+
+      (function placeLanterns() {
+        const pairs = 10; // 左右で10対 = 20基
+        const pathHalfWidth = 3.2; // 参道中心からの左右オフセット
+        const zStart = POS.toriiZ - 0.5; // 鳥居やや奥
+        const zEnd   = POS.shrineZ - 0.5; // 社殿手前
+        const step = (zStart - zEnd) / (pairs - 1); // 等間隔（負数）
+
+        for (let i=0; i<pairs; i++){
+          const z = zStart - step * i;
+          scene.appendChild(createLantern(-pathHalfWidth, z));
+          scene.appendChild(createLantern( pathHalfWidth, z));
+        }
+      })();
+
+      // -------------------------------------------------
+      // Wanderer（徘徊）コンポーネント：滑らかな歩行＆旋回
+      // -------------------------------------------------
+      AFRAME.registerComponent('wanderer', {
+        schema: {
+          xmin: {type:'number', default:-6},
+          xmax: {type:'number', default: 6},
+          zmin: {type:'number', default:-2},
+          zmax: {type:'number', default: 4},
+          basey:{type:'number', default: 0},
+          speed:{type:'number', default: 1.0}, // m/s
+          turn:{type:'number', default: 180},  // deg/s
+          idleProb:{type:'number', default: 0.2}, // 目標到達時に休む確率
+          bobAmp:{type:'number', default: 0.05}, // 上下バウンス
+          bobFreq:{type:'number', default: 3.0}  // Hz
+        },
+        init() {
+          this.target = new THREE.Vector3();
+          this.vel = new THREE.Vector3();
+          this.dir = new THREE.Vector3();
+          this.nextDecisionAt = 0;
+          this.idleUntil = 0;
+          this.tmp = new THREE.Vector3();
+          this.pickTarget(true);
+          // 他の動物取得用
+          this.others = [];
+          setTimeout(() => {
+            this.others = Array.from(document.querySelectorAll('.animal'))
+              .map(a => a.object3D)
+              .filter(o => o !== this.el.object3D);
+          }, 0);
+        },
+        pickTarget(initial=false) {
+          const d = this.data;
+          const zOffset = POS.toriiZ + 1.0; // 鳥居の「手前」中心に領域を置く
+          const x = d.xmin + Math.random()*(d.xmax - d.xmin);
+          const z = zOffset + d.zmin + Math.random()*(d.zmax - d.zmin);
+          this.target.set(x, d.basey, z);
+          if (initial) {
+            // 初期位置をターゲット近辺へ
+            this.el.object3D.position.set(x, d.basey, z);
+          }
+        },
+        tick(time, dt) {
+          const delta = dt / 1000;
+          const o3d = this.el.object3D;
+          const d = this.data;
+
+          // idle 中なら待機
+          if (time < this.idleUntil) {
+            // 微小な向きの揺らぎ
+            const yaw = o3d.rotation.y + (Math.random()-0.5)*0.005;
+            o3d.rotation.y = yaw;
+            // idleでも軽い呼吸バウンド
+            o3d.position.y = d.basey + Math.sin(time/1000 * 2.0*Math.PI*1.2) * (d.bobAmp*0.6);
+            return;
+          }
+
+          // ターゲットへ向かう方向
+          this.dir.copy(this.target).sub(o3d.position);
+          this.dir.y = 0;
+          const dist = this.dir.length();
+
+          // 目標ほぼ到達 → 次の目標を選ぶ（たまに休憩）
+          if (dist < 0.2) {
+            if (Math.random() < d.idleProb) {
+              this.idleUntil = time + (600 + Math.random()*1200); // 0.6〜1.8秒休む
+            }
+            this.pickTarget();
+            return;
+          }
+
+          this.dir.normalize();
+
+          // シンプルな分離（互いに近すぎると反発）
+          let sepX = 0, sepZ = 0;
+          for (const other of this.others) {
+            if (!other) continue;
+            this.tmp.copy(o3d.position);
+            const dx = this.tmp.x - other.position.x;
+            const dz = this.tmp.z - other.position.z;
+            const dd = Math.hypot(dx, dz);
+            const minD = 0.7; // しきい値
+            if (dd > 0.0001 && dd < minD) {
+              const f = (minD - dd) / minD;
+              sepX += (dx/dd) * f * 0.8;
+              sepZ += (dz/dd) * f * 0.8;
+            }
+          }
+          if (sepX !== 0 || sepZ !== 0) {
+            this.dir.x = (this.dir.x + sepX); this.dir.z = (this.dir.z + sepZ);
+            this.dir.normalize();
+          }
+
+          // 現在の向き
+          const forward = new THREE.Vector3(0,0,-5).applyEuler(o3d.rotation);
+          forward.y = 0; forward.normalize();
+
+          // 目標方向との角度差
+          const angleToTarget = Math.atan2(this.dir.x, this.dir.z) - Math.atan2(forward.x, forward.z);
+          let ang = angleToTarget;
+          while (ang > Math.PI) ang -= 2*Math.PI;
+          while (ang < -Math.PI) ang += 2*Math.PI;
+
+          const maxTurn = THREE.MathUtils.degToRad(d.turn) * delta;
+          const turn = THREE.MathUtils.clamp(ang, -maxTurn, maxTurn);
+          o3d.rotation.y += turn;
+
+          // 前進
+          const move = Math.min(d.speed * delta, dist);
+          o3d.position.x += Math.sin(o3d.rotation.y) * move;
+          o3d.position.z += Math.cos(o3d.rotation.y) * move;
+
+          // 上下バウンス（足運びっぽく）
+          o3d.position.y = d.basey + Math.sin(time/1000 * 2.0*Math.PI*d.bobFreq) * d.bobAmp;
+
+          // 範囲超えたらターゲット更新
+          if (o3d.position.x < d.xmin-0.5 || o3d.position.x > d.xmax+0.5
+           || o3d.position.z < POS.toriiZ + d.zmin - 0.5
+           || o3d.position.z > POS.toriiZ + d.zmax + 0.5) {
+            this.pickTarget();
+          }
+        }
+      });
+
+      // -------------------------------------------------
+      // 動物（プロシージャル簡易モデル）
+      // -------------------------------------------------
+      function createPoodle(opts={}) {
+        const {color='#E8E6E2', scale=1} = opts;
+        const dog = el('a-entity', { class: 'animal', position: `0 0 0` });
+
+        const body = el('a-box',   { position: `0 ${0.35*scale} 0`, width: 0.8*scale, height: 0.35*scale, depth: 0.35*scale, color, shadow: 'cast: true; receive: false' });
+        const head = el('a-sphere',{ position: `${0.35*scale} ${0.55*scale} ${0}`, radius: 0.18*scale, color, shadow: 'cast: true' });
+        const earL = el('a-sphere',{ position: `${0.35*scale} ${0.60*scale} ${-0.15*scale}`, radius: 0.10*scale, color, shadow: 'cast: true' });
+        const earR = el('a-sphere',{ position: `${0.35*scale} ${0.60*scale} ${ 0.15*scale}`, radius: 0.10*scale, color, shadow: 'cast: true' });
+        const tail  = el('a-cylinder',{ position: `${-0.40*scale} ${0.55*scale} 0`, radius: 0.03*scale, height: 0.25*scale, rotation: `0 0 45`, color, shadow: 'cast: true' });
+
+        const legY=0.18*scale;
+        const legR=0.05*scale, legH=0.25*scale;
+        [['0.25','0.15'],['0.25','-0.15'],['-0.25','0.15'],['-0.25','-0.15']].forEach(([x,z])=>{
+          dog.appendChild(el('a-cylinder',{ position: `${x*scale} ${legY} ${z*scale}`, radius: legR, height: legH, color, shadow:'cast:true' }));
+        });
+
+        dog.appendChild(body); dog.appendChild(head); dog.appendChild(earL); dog.appendChild(earR); dog.appendChild(tail);
+        return dog;
+      }
+
+      function createCat(opts={}) {
+        const {color='#D8D0C8', scale=1} = opts;
+        const cat = el('a-entity', { class: 'animal' });
+
+        const body = el('a-box', { position: `0 ${0.22*scale} 0`, width: 0.55*scale, height: 0.25*scale, depth: 0.28*scale, color, shadow:'cast:true' });
+        const head = el('a-box', { position: `${0.32*scale} ${0.35*scale} 0`, width: 0.22*scale, height: 0.22*scale, depth: 0.22*scale, color, shadow:'cast:true' });
+        const earL = el('a-cone',{ position: `${0.38*scale} ${0.48*scale} ${-0.07*scale}`, radiusBottom: 0.05*scale, radiusTop: 0.001, height: 0.10*scale, color, shadow:'cast:true' });
+        const earR = el('a-cone',{ position: `${0.38*scale} ${0.48*scale} ${ 0.07*scale}`, radiusBottom: 0.05*scale, radiusTop: 0.001, height: 0.10*scale, color, shadow:'cast:true' });
+        const tail = el('a-cylinder',{ position: `${-0.30*scale} ${0.38*scale} 0`, radius: 0.02*scale, height: 0.30*scale, rotation: `0 0 65`, color, shadow:'cast:true' });
+
+        const legY=0.12*scale;
+        [['0.18','0.10'],['0.18','-0.10'],['-0.18','0.10'],['-0.18','-0.10']].forEach(([x,z])=>{
+          cat.appendChild(el('a-cylinder',{ position: `${x*scale} ${legY} ${z*scale}`, radius: 0.035*scale, height: 0.18*scale, color, shadow:'cast:true' }));
+        });
+        cat.appendChild(body); cat.appendChild(head); cat.appendChild(earL); cat.appendChild(earR); cat.appendChild(tail);
+        return cat;
+      }
+
+      function createHorse(opts={}) {
+        const {color='#7A5536', mane='#4B3321', scale=1} = opts;
+        const horse = el('a-entity', { class: 'animal' });
+
+        const body = el('a-box',{ position: `0 ${0.8*scale} 0`, width: 1.6*scale, height: 0.6*scale, depth: 0.45*scale, color, shadow:'cast:true' });
+        const neck = el('a-box',{ position: `${0.9*scale} ${1.05*scale} 0`, width: 0.25*scale, height: 0.5*scale, depth: 0.35*scale, rotation: `0 0 -10`, color, shadow:'cast:true' });
+        const head = el('a-box',{ position: `${1.1*scale} ${1.15*scale} 0`, width: 0.35*scale, height: 0.25*scale, depth: 0.30*scale, color, shadow:'cast:true' });
+        const maneTop = el('a-box',{ position: `${0.7*scale} ${1.25*scale} 0`, width: 0.5*scale, height: 0.12*scale, depth: 0.40*scale, color: mane, shadow:'cast:true' });
+        const tail = el('a-cylinder',{ position: `${-0.9*scale} ${0.95*scale} 0`, radius: 0.04*scale, height: 0.55*scale, rotation: `0 0 70`, color: mane, shadow:'cast:true' });
+
+        const legX = [0.6,-0.6], legZ=[0.16,-0.16];
+        for (const x of legX) for (const z of legZ) {
+          horse.appendChild(el('a-cylinder', {
+            position: `${x*scale} ${0.45*scale} ${z*scale}`,
+            radius: 0.06*scale, height: 0.9*scale, color, shadow:'cast:true'
+          }));
+        }
+
+        horse.appendChild(body); horse.appendChild(neck); horse.appendChild(head);
+        horse.appendChild(maneTop); horse.appendChild(tail);
+        return horse;
+      }
+
+      // -------------------------------------------------
+      // 動物の設置（鳥居の手前エリアに徘徊）
+      // -------------------------------------------------
+      (function placeAnimals() {
+        const area = { // 鳥居の手前（カメラ側）に長方形の散策領域
+          xmin: -6, xmax: 6,
+          zmin: -2, zmax: 4, // toriiZ を基準にオフセット
+          basey: 0
+        };
+
+        // プードル 2
+        const p1 = createPoodle({color:'#EEEAE4', scale:1.0});
+        const p2 = createPoodle({color:'#DCD7CF', scale:0.95});
+        p1.setAttribute('wanderer', { ...area, speed: 1.1, turn: 220, bobAmp: 0.04, bobFreq: 3.2 });
+        p2.setAttribute('wanderer', { ...area, speed: 1.0, turn: 210, bobAmp: 0.04, bobFreq: 3.0 });
+        scene.appendChild(p1); scene.appendChild(p2);
+
+        // 猫 3
+        const c1 = createCat({color:'#C9C2BA', scale:1.0});
+        const c2 = createCat({color:'#E0C5A3', scale:1.05}); // 茶系
+        const c3 = createCat({color:'#9FA3A8', scale:0.95}); // グレー
+        c1.setAttribute('wanderer', { ...area, speed: 1.2, turn: 260, bobAmp: 0.03, bobFreq: 3.6 });
+        c2.setAttribute('wanderer', { ...area, speed: 1.3, turn: 280, bobAmp: 0.03, bobFreq: 3.8 });
+        c3.setAttribute('wanderer', { ...area, speed: 1.1, turn: 240, bobAmp: 0.03, bobFreq: 3.5 });
+        scene.appendChild(c1); scene.appendChild(c2); scene.appendChild(c3);
+
+        // 馬 1（歩幅ゆっくり・大回転は抑えめ）
+        const h1 = createHorse({color:'#7A5536', mane:'#3F2B1A', scale:1.0});
+        h1.setAttribute('wanderer', { ...area, speed: 0.9, turn: 120, bobAmp: 0.06, bobFreq: 2.2 });
+        scene.appendChild(h1);
+      })();
+
+    </script>
+  </a-scene>
+</body>
+</html>
